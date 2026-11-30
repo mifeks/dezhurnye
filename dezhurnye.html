@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дежурные — схема класса</title>
+<style>
+  :root{
+    --bg:#eef1f6;
+    --surface:#ffffff;
+    --ink:#14202b;
+    --muted:#6b7a8c;
+    --line:#dde4ee;
+    --row-a:#e0a13b;
+    --row-b:#3f8f88;
+    --row-c:#b0677d;
+    --board:#1b2b2c;
+    --chalk:#e7efe9;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(20,32,43,.06), 0 10px 26px -16px rgba(20,32,43,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    background-color:var(--bg);
+    background-image:radial-gradient(circle, #d9e0ec 1px, transparent 1px);
+    background-size:22px 22px;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.45;
+  }
+  .app{max-width:1160px;margin:0 auto;padding:clamp(16px,2.6vw,30px)}
+
+  /* ── header ─────────────────────────────── */
+  .top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:clamp(14px,2vw,22px)}
+  h1{margin:0;font-size:clamp(21px,2.7vw,28px);letter-spacing:-.02em;line-height:1.15}
+  .sub{margin:5px 0 0;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sub b{color:var(--ink);font-weight:600}
+  .class-name{
+    appearance:none;border:0;border-bottom:1.5px dashed #c6d0de;background:transparent;
+    font:600 13px/1.3 inherit;color:var(--ink);padding:2px 2px 3px;width:11ch;max-width:40vw;
+    border-radius:0;
+  }
+  .class-name::placeholder{color:#9aa8b8;font-weight:500}
+  .class-name:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-bottom-color:transparent}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+  .seg{display:flex;padding:3px;background:#e2e8f1;border-radius:11px;gap:2px}
+  .seg-btn{
+    appearance:none;border:0;background:transparent;color:var(--muted);
+    font:600 13px/1 inherit;padding:8px 13px;border-radius:8px;cursor:pointer;
+    transition:background .15s,color .15s,box-shadow .15s;
+  }
+  .seg-btn:hover{color:var(--ink)}
+  .seg-btn.is-active{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(20,32,43,.14)}
+  .seg-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  .btn{
+    appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);
+    font:600 13px/1 inherit;padding:10px 14px;border-radius:10px;cursor:pointer;
+    transition:border-color .15s,background .15s,transform .1s;
+  }
+  .btn:hover{border-color:#c3cede}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.primary:hover{background:#243546}
+  .btn.ghost{background:transparent}
+  .btn.wide{width:100%;justify-content:center;display:flex;align-items:center;gap:6px}
+  .btn.danger{background:#b4434f;border-color:#b4434f;color:#fff}
+  .btn.danger:hover{background:#a13440;border-color:#a13440}
+
+  /* ── layout ─────────────────────────────── */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:clamp(16px,2.4vw,26px);align-items:start}
+  @media (max-width:900px){ .layout{grid-template-columns:1fr} }
+
+  /* ── класс ──────────────────────────────── */
+  .classroom{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:clamp(12px,2vw,20px);
+  }
+  .board{
+    position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:10px 16px;border-radius:12px;color:var(--chalk);
+    background:
+      radial-gradient(120% 140% at 12% 0%, rgba(255,255,255,.10), transparent 55%),
+      linear-gradient(180deg,#24403d,#172a29);
+    box-shadow:inset 0 0 0 1px rgba(231,239,233,.14), inset 0 -10px 24px -12px rgba(0,0,0,.7);
+  }
+  .board .side{
+    font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:rgba(231,239,233,.55);
+    white-space:nowrap;min-width:70px;
+  }
+  .board .side:last-child{text-align:right}
+  .board .title{font-size:14px;letter-spacing:.28em;text-transform:uppercase;color:rgba(231,239,233,.9)}
+  @media (max-width:520px){ .board .side{display:none} }
+
+  .teacher{
+    display:flex;align-items:center;gap:9px;
+    width:min(232px,62%);margin:12px 0 0 0;padding:9px 13px;
+    border:1.5px dashed #c6d0de;border-radius:12px;background:#f8fafd;
+    font-size:12px;font-weight:600;color:#5a6b7d;
+  }
+  .teacher .td-icon{
+    flex:none;width:24px;height:11px;border-radius:4px;background:#c6d0de;
+  }
+  .teacher .td-cap{font-size:10px;font-weight:500;letter-spacing:.04em;color:#93a2b3;margin-left:auto;white-space:nowrap}
+  @media (max-width:520px){ .teacher{width:100%} .teacher .td-cap{display:none} }
+
+  .floor{
+    display:flex;justify-content:center;align-items:flex-start;
+    gap:clamp(8px,2.2vw,26px);margin-top:clamp(12px,2vw,18px);
+  }
+  .row{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .row-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:0 2px}
+  .row-label{font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+  .row-count{font-size:10.5px;color:var(--muted);white-space:nowrap}
+  @media (max-width:520px){ .row-count{display:none} }
+
+  .stack{display:flex;flex-direction:column;gap:clamp(6px,1.2vw,11px)}
+
+  .desk{
+    position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;
+    width:clamp(82px,20vw,118px);
+    padding:7px 7px 6px;border:1px solid var(--line);border-radius:14px;background:#fff;
+    border-top:3px solid var(--accent, var(--row-a));
+    transition:box-shadow .15s, transform .15s;
+  }
+  .desk:hover{box-shadow:0 6px 16px -10px rgba(20,32,43,.5)}
+  .desk-letter{
+    font-size:clamp(18px,4vw,24px);font-weight:800;line-height:1;letter-spacing:.01em;
+    padding:2px 0 1px;
+  }
+  .seats{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%}
+  .seat{
+    position:relative;appearance:none;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:1px;
+    padding:5px 3px 4px;border-radius:9px;
+    border:1.5px solid #e2e8f1;background:#f7f9fc;color:var(--ink);
+    font:600 12px/1.1 inherit;
+    transition:background .15s,border-color .15s,color .15s,transform .1s;
+  }
+  .seat:hover{border-color:var(--accent,var(--row-a));background:#fff}
+  .seat:active{transform:scale(.97)}
+  .seat:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .seat-num{font-size:11.5px;font-weight:700;opacity:.8}
+  .seat-name{
+    display:block;width:100%;min-height:12px;
+    font-size:9.5px;font-weight:500;color:var(--muted);
+    text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .seat.is-duty{background:var(--ink);border-color:var(--ink);color:#fff}
+  .seat.is-duty .seat-num{opacity:1}
+  .seat.is-duty .seat-name{color:#c6d3e0}
+  .seat.is-duty::after{
+    content:"✓";position:absolute;top:3px;right:3px;
+    width:13px;height:13px;border-radius:50%;background:var(--accent,var(--row-a));
+    color:#101a24;font-size:8px;font-weight:800;line-height:13px;text-align:center;
+  }
+
+  /* ── панель ─────────────────────────────── */
+  .panel{
+    position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px;
+  }
+  @media (max-width:900px){ .panel{position:static;max-height:none} }
+  .panel h2{margin:0;font-size:15px;letter-spacing:-.01em}
+  .panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .counter{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .counter.over{color:#b4434f;font-weight:700}
+
+  .field{
+    width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10px;
+    font:500 12px/1 inherit;color:var(--ink);background:#f9fbfd;
+  }
+  .field:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+  .date-line{margin:7px 0 12px;font-size:12px;color:var(--muted)}
+
+  .target-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;font-size:12px;color:var(--muted)}
+  .stepper{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:9px;background:#f9fbfd;padding:2px}
+  .stepper button{
+    appearance:none;border:0;background:transparent;color:var(--ink);cursor:pointer;
+    width:26px;height:26px;border-radius:7px;font:700 15px/1 inherit;
+  }
+  .stepper button:hover{background:#e9eff7}
+  .stepper button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+  .stepper span{min-width:22px;text-align:center;font-weight:700;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+
+  .duty-list{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:7px;max-height:300px;overflow:auto}
+  .duty-list li{
+    display:flex;align-items:center;gap:10px;padding:8px 10px;
+    background:#f7f9fc;border:1px solid var(--line);border-radius:10px;
+  }
+  .duty-list li.empty{
+    display:block;background:transparent;border:1px dashed var(--line);
+    padding:14px 12px;color:var(--muted);font-size:12px;text-align:center;
+  }
+  .pill{
+    flex:none;width:26px;height:26px;border-radius:8px;background:#fff;border:1px solid var(--line);
+    display:grid;place-items:center;font-size:13px;font-weight:800;
+  }
+  .duty-list b{display:block;font-size:12.5px;font-weight:600;line-height:1.2}
+  .duty-list small{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .actions .btn.primary{grid-column:1 / -1}
+
+  .box{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+  .box summary{
+    cursor:pointer;font-size:12.5px;font-weight:600;list-style:none;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+  }
+  .box summary::-webkit-details-marker{display:none}
+  .box summary::after{content:"＋";color:var(--muted);font-weight:600}
+  .box[open] summary::after{content:"−"}
+  .box summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+  .box .badge{
+    margin-left:auto;font-size:10.5px;color:var(--muted);font-weight:500;
+    background:#f1f5fa;border-radius:20px;padding:1px 7px;
+  }
+  .box-body{padding-top:10px}
+  .hist{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto;font-size:11.5px}
+  .hist div{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#f9fbfd;color:#41505f}
+  .hist b{font-weight:600;color:var(--ink)}
+  .hint{margin:10px 0 0;font-size:11px;color:var(--muted);line-height:1.45}
+
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);
+    background:var(--ink);color:#fff;font-size:12.5px;font-weight:500;
+    padding:10px 16px;border-radius:10px;box-shadow:0 14px 30px -14px rgba(20,32,43,.7);
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ── диалог имени ───────────────────────── */
+  dialog.dlg{border:0;padding:0;border-radius:14px;box-shadow:0 24px 60px -20px rgba(20,32,43,.55);max-width:340px;width:calc(100% - 32px)}
+  dialog.dlg::backdrop{background:rgba(20,32,43,.45)}
+  .dlg-in{padding:18px;display:flex;flex-direction:column;gap:10px}
+  .dlg-in h3{margin:0;font-size:14px}
+  .dlg-in p{margin:0;font-size:11.5px;color:var(--muted)}
+  .dlg-in input{
+    width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;
+    font:500 14px/1 inherit;color:var(--ink);
+  }
+  .dlg-in input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+  .dlg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+
+  /* ── печать ─────────────────────────────── */
+  .print-only{display:none}
+  @media print{
+    @page{size:A4 portrait;margin:12mm}
+    body{background:#fff;background-image:none;color:#000}
+    .app{max-width:none;padding:0}
+    .top,.controls,.btn,.field,.target-row,.box,.hint,.date-line,.toast,.seg{display:none!important}
+    .print-only{display:block}
+    .layout{display:flex;flex-direction:column;gap:10px}
+    .panel{order:-1;position:static;max-height:none;overflow:visible;box-shadow:none;border:0;padding:0}
+    .panel h2{font-size:13px}
+    .duty-list{max-height:none;overflow:visible;flex-direction:row;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+    .duty-list li{padding:5px 9px;background:#f2f4f8;border-color:#d7dce4;break-inside:avoid}
+    .duty-list li.empty{border:0;padding:0;text-align:left}
+    .pill{width:22px;height:22px;font-size:12px}
+    .classroom{box-shadow:none;border-color:#c9ced6;break-inside:avoid}
+    .board{background:#fff;color:#14202b;box-shadow:none;border:1.5px solid #14202b}
+    .board .side,.board .title{color:#41505f}
+    .teacher{border-color:#9aa5b1;background:#fff}
+    .desk{width:104px;break-inside:avoid}
+    .seat{background:#f6f7fa}
+    .seat.is-duty{background:#14202b;color:#fff}
+    .board,.desk,.seat.is-duty{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .print-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #14202b;padding-bottom:8px;margin-bottom:12px}
+    .print-head h1{font-size:18px}
+    .print-head p{margin:2px 0 0;font-size:12px;color:#41505f}
+    .print-foot{display:flex;justify-content:space-between;gap:20px;margin-top:16px;font-size:11.5px;color:#41505f}
+    .print-foot span{flex:1;border-top:1px solid #9aa5b1;padding-top:4px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="print-only print-head">
+    <div>
+      <h1 id="printTitle">Дежурные</h1>
+      <p id="printSub">схема класса</p>
+    </div>
+    <p id="printCount">Дежурят: —</p>
+  </div>
+
+  <header class="top">
+    <div>
+      <h1>Дежурные по классу</h1>
+      <p class="sub">
+        <label class="sr-only" for="className">Название класса</label>
+        <input class="class-name" id="className" type="text" maxlength="16" placeholder="7 «А»" autocomplete="off">
+        <span><b>3 ряда</b> · <b>19 парт</b> · <b>38 мест</b></span>
+      </p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="radiogroup" aria-label="Что делает клик по месту">
+        <button type="button" class="seg-btn is-active" data-mode="duty" role="radio" aria-checked="true">Дежурство</button>
+        <button type="button" class="seg-btn" data-mode="names" role="radio" aria-checked="false">Имена</button>
+      </div>
+      <button type="button" class="btn" id="printBtn">Печать</button>
+      <button type="button" class="btn" id="resetBtn">Сбросить</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="classroom">
+      <div class="board">
+        <span class="side">← передняя стена</span>
+        <span class="title">Доска</span>
+        <span class="side"></span>
+      </div>
+
+      <div class="teacher">
+        <span class="td-icon" aria-hidden="true"></span>
+        <span>Стол учителя</span>
+        <span class="td-cap">перед классом</span>
+      </div>
+
+      <div class="floor" id="floor"></div>
+    </main>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <h2>Дежурят сегодня</h2>
+        <span class="counter" id="counter">0 / 2</span>
+      </div>
+
+      <label class="sr-only" for="dateInput">Дата дежурства</label>
+      <input class="field" type="date" id="dateInput">
+      <div class="date-line" id="dateLine"></div>
+
+      <div class="target-row">
+        <span>Нужно дежурных</span>
+        <div class="stepper">
+          <button type="button" id="targetMinus" aria-label="Меньше дежурных">−</button>
+          <span id="targetValue">2</span>
+          <button type="button" id="targetPlus" aria-label="Больше дежурных">+</button>
+        </div>
+      </div>
+
+      <ul class="duty-list" id="dutyList"></ul>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="autoBtn">Подобрать по очереди</button>
+        <button type="button" class="btn" id="copyBtn">Копировать</button>
+        <button type="button" class="btn" id="shiftBtn">Смена сдана</button>
+      </div>
+
+      <details class="box" id="histBox">
+        <summary>Журнал смен <span class="badge" id="histCount">0</span></summary>
+        <div class="box-body">
+          <div class="hist" id="histList"></div>
+          <p class="hint">«Смена сдана» записывает дежурных в журнал и снимает отметки. Автоподбор выбирает тех, кто дежурил реже всех.</p>
+        </div>
+      </details>
+
+      <details class="box">
+        <summary>Файл данных</summary>
+        <div class="box-body">
+          <div class="actions">
+            <button type="button" class="btn" id="exportBtn">Скачать</button>
+            <button type="button" class="btn" id="importBtn">Загрузить</button>
+          </div>
+          <input type="file" id="importFile" accept="application/json,.json" aria-label="Файл данных класса" hidden>
+          <p class="hint">Файл хранит имена, отметки и журнал — можно перенести на другой компьютер или сохранить на год.</p>
+        </div>
+      </details>
+
+      <p class="hint">Режим «Дежурство» — клик ставит и снимает дежурного. Режим «Имена» — клик подписывает ученика. Всё сохраняется в этом браузере.</p>
+    </aside>
+  </div>
+
+  <div class="print-only print-foot">
+    <span>Староста</span>
+    <span>Учитель</span>
+    <span>Дата</span>
+  </div>
+</div>
+
+<dialog class="dlg" id="dlg">
+  <form method="dialog" class="dlg-in">
+    <h3 id="dlgTitle">Имя ученика</h3>
+    <p id="dlgSub">Парта А · место 1</p>
+    <label class="sr-only" for="dlgInput">Имя</label>
+    <input id="dlgInput" type="text" maxlength="24" autocomplete="off" placeholder="Например, Аня">
+    <div class="dlg-actions">
+      <button type="button" class="btn ghost" data-act="cancel">Отмена</button>
+      <button type="button" class="btn ghost" data-act="clear" id="dlgClear">Убрать</button>
+      <button type="submit" class="btn primary" value="save">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var ALPHABET = "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ".split("");
+  var ROWS = [
+    { label: "1 ряд", count: 6, accent: "a" },
+    { label: "2 ряд", count: 7, accent: "b" },
+    { label: "3 ряд", count: 6, accent: "c" }
+  ];
+  var STORE_KEY = "gigatool-class-duty-v1";
+
+  var floor = document.getElementById("floor");
+  var dutyList = document.getElementById("dutyList");
+  var counter = document.getElementById("counter");
+  var dateInput = document.getElementById("dateInput");
+  var dateLine = document.getElementById("dateLine");
+  var classNameInput = document.getElementById("className");
+  var targetValue = document.getElementById("targetValue");
+  var histList = document.getElementById("histList");
+  var histCount = document.getElementById("histCount");
+  var dlg = document.getElementById("dlg");
+  var dlgInput = document.getElementById("dlgInput");
+  var dlgSub = document.getElementById("dlgSub");
+  var dlgClear = document.getElementById("dlgClear");
+  var toast = document.getElementById("toast");
+  var printTitle = document.getElementById("printTitle");
+  var printSub = document.getElementById("printSub");
+  var printCount = document.getElementById("printCount");
+
+  var seats = [];
+  var mode = "duty";
+  var state = loadState();
+  var toastTimer = null;
+
+  /* ─────────── данные ─────────── */
+
+  function todayISO() {
+    var d = new Date();
+    var p = function (n) { return String(n).padStart(2, "0"); };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+
+  function loadState() {
+    var base = { className: "", date: todayISO(), dutyTarget: 2, seats: {}, history: [] };
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return base;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return base;
+      return {
+        className: typeof parsed.className === "string" ? parsed.className : "",
+        date: typeof parsed.date === "string" ? parsed.date : base.date,
+        dutyTarget: parsed.dutyTarget >= 1 && parsed.dutyTarget <= 6 ? parsed.dutyTarget : 2,
+        seats: parsed.seats && typeof parsed.seats === "object" ? parsed.seats : {},
+        history: Array.isArray(parsed.history) ? parsed.history.slice(0, 60) : []
+      };
+    } catch (e) {
+      return base;
+    }
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* без сохранения страница работает */ }
+  }
+
+  function seatData(key) {
+    if (!state.seats[key]) state.seats[key] = { duty: false, name: "" };
+    return state.seats[key];
+  }
+
+  function seatByKey(key) {
+    for (var i = 0; i < seats.length; i++) if (seats[i].key === key) return seats[i];
+    return null;
+  }
+
+  function busySeats() {
+    return seats.filter(function (s) { return seatData(s.key).duty; });
+  }
+
+  function label(s) {
+    var d = seatData(s.key);
+    return d.name || "Парта " + s.letter;
+  }
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2200);
+  }
+
+  function humanDate(iso) {
+    var d = iso ? new Date(iso + "T12:00:00") : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    var text;
+    try {
+      text = d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    } catch (e) {
+      text = d.toLocaleDateString();
+    }
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  function shortDate(iso) {
+    var parts = String(iso || "").split("-");
+    return parts.length === 3 ? parts[2] + "." + parts[1] : String(iso || "");
+  }
+
+  /* ─────────── схема ─────────── */
+
+  function buildDesk(letter, rowLabel) {
+    var desk = document.createElement("div");
+    desk.className = "desk";
+
+    var lab = document.createElement("span");
+    lab.className = "desk-letter";
+    lab.textContent = letter;
+    desk.appendChild(lab);
+
+    var wrap = document.createElement("div");
+    wrap.className = "seats";
+
+    [1, 2].forEach(function (num) {
+      var key = letter + num;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "seat";
+      btn.dataset.key = key;
+      btn.dataset.letter = letter;
+      btn.dataset.num = String(num);
+      btn.dataset.row = rowLabel;
+
+      var n = document.createElement("span");
+      n.className = "seat-num";
+      n.textContent = String(num);
+
+      var nm = document.createElement("span");
+      nm.className = "seat-name";
+
+      btn.appendChild(n);
+      btn.appendChild(nm);
+      wrap.appendChild(btn);
+      seats.push({ key: key, letter: letter, num: num, row: rowLabel, el: btn, nameEl: nm });
+    });
+
+    desk.appendChild(wrap);
+    return desk;
+  }
+
+  function renderFloor() {
+    var idx = 0;
+    ROWS.forEach(function (row) {
+      var col = document.createElement("section");
+      col.className = "row";
+      col.style.setProperty("--accent", "var(--row-" + row.accent + ")");
+
+      var head = document.createElement("div");
+      head.className = "row-head";
+
+      var labelEl = document.createElement("span");
+      labelEl.className = "row-label";
+      var dot = document.createElement("span");
+      dot.className = "dot";
+      labelEl.appendChild(dot);
+      labelEl.appendChild(document.createTextNode(row.label));
+
+      var count = document.createElement("span");
+      count.className = "row-count";
+      count.textContent = row.count + " парт";
+
+      head.appendChild(labelEl);
+      head.appendChild(count);
+
+      var stack = document.createElement("div");
+      stack.className = "stack";
+
+      for (var i = 0; i < row.count; i++) {
+        stack.appendChild(buildDesk(ALPHABET[idx] || "?", row.label));
+        idx++;
+      }
+
+      col.appendChild(head);
+      col.appendChild(stack);
+      floor.appendChild(col);
+    });
+  }
+
+  function paintSeat(s) {
+    var d = seatData(s.key);
+    s.el.classList.toggle("is-duty", !!d.duty);
+    s.el.setAttribute("aria-pressed", d.duty ? "true" : "false");
+    s.el.setAttribute("aria-label",
+      "Парта " + s.letter + ", место " + s.num + ", " + s.row +
+      (d.name ? ", " + d.name : "") +
+      (d.duty ? ". Дежурит" : ". Свободно"));
+    s.nameEl.textContent = d.name || "";
+    s.nameEl.title = d.name || "";
+  }
+
+  function paintAllSeats() {
+    seats.forEach(paintSeat);
+  }
+
+  /* ─────────── панель ─────────── */
+
+  function renderDuty() {
+    var busy = busySeats();
+    var target = state.dutyTarget || 2;
+
+    counter.textContent = busy.length + " / " + target;
+    counter.classList.toggle("over", busy.length > target);
+
+    dutyList.innerHTML = "";
+    if (!busy.length) {
+      var empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = "Пока никто не назначен. Кликните по месту на схеме или нажмите «Подобрать по очереди».";
+      dutyList.appendChild(empty);
+    } else {
+      busy.forEach(function (s) {
+        var li = document.createElement("li");
+        var pill = document.createElement("span");
+        pill.className = "pill";
+        pill.textContent = s.letter;
+
+        var box = document.createElement("div");
+        var b = document.createElement("b");
+        b.textContent = label(s);
+        var small = document.createElement("small");
+        small.textContent = s.row + " · место " + s.num;
+        box.appendChild(b);
+        box.appendChild(small);
+
+        li.appendChild(pill);
+        li.appendChild(box);
+        dutyList.appendChild(li);
+      });
+    }
+
+    renderPrint(busy);
+  }
+
+  function renderPrint(busy) {
+    var cls = state.className ? "Класс " + state.className : "Дежурные";
+    printTitle.textContent = cls;
+    printSub.textContent = humanDate(state.date) + " · " + seats.length + " мест";
+    printCount.textContent = busy.length
+      ? "Дежурят: " + busy.map(label).join(", ")
+      : "Дежурные не назначены";
+  }
+
+  function renderHistory() {
+    var list = state.history;
+    histCount.textContent = String(list.length);
+    histList.innerHTML = "";
+    if (!list.length) {
+      var p = document.createElement("div");
+      p.textContent = "Журнал пуст. Нажмите «Смена сдана», чтобы записать сегодняшних дежурных.";
+      histList.appendChild(p);
+      return;
+    }
+    list.slice(0, 20).forEach(function (entry) {
+      var el = document.createElement("div");
+      var b = document.createElement("b");
+      b.textContent = shortDate(entry.date) + " — ";
+      el.appendChild(b);
+      el.appendChild(document.createTextNode((entry.names && entry.names.length ? entry.names.join(", ") : "нет данных")));
+      histList.appendChild(el);
+    });
+  }
+
+  /* ─────────── действия ─────────── */
+
+  function toggleDuty(key) {
+    var d = seatData(key);
+    d.duty = !d.duty;
+    saveState();
+    renderDuty();
+    return d;
+  }
+
+  function autoAssign() {
+    var counts = {};
+    state.history.forEach(function (h) {
+      (h.keys || []).forEach(function (k) { counts[k] = (counts[k] || 0) + 1; });
+    });
+    var order = seats.slice().sort(function (a, b) {
+      return (counts[a.key] || 0) - (counts[b.key] || 0);
+    });
+    var target = Math.min(state.dutyTarget || 2, order.length);
+    var chosen = order.slice(0, target).map(function (s) { return s.key; });
+
+    seats.forEach(function (s) { seatData(s.key).duty = chosen.indexOf(s.key) !== -1; });
+    saveState();
+    paintAllSeats();
+    renderDuty();
+    showToast("Подобраны дежурные: " + chosen.map(function (k) { return seatByKey(k).letter; }).join(", "));
+  }
+
+  function makeShift() {
+    var busy = busySeats();
+    if (!busy.length) {
+      showToast("Сначала назначьте дежурных");
+      return;
+    }
+    state.history.unshift({
+      date: state.date,
+      keys: busy.map(function (s) { return s.key; }),
+      names: busy.map(label)
+    });
+    state.history = state.history.slice(0, 60);
+    seats.forEach(function (s) { seatData(s.key).duty = false; });
+    saveState();
+    paintAllSeats();
+    renderDuty();
+    renderHistory();
+    showToast("Смена записана в журнал");
+  }
+
+  function dutyText() {
+    var busy = busySeats();
+    var head = (state.className ? "Класс " + state.className + ". " : "") + "Дежурные на " + humanDate(state.date) + ":";
+    if (!busy.length) return head + " не назначены";
+    return head + "\n" + busy.map(function (s, i) {
+      return (i + 1) + ". " + label(s) + " — " + s.row + ", парта " + s.letter + ", место " + s.num;
+    }).join("\n");
+  }
+
+  function copyDuty() {
+    var text = dutyText();
+    var done = function () { showToast("Список скопирован"); };
+    var fail = function () { showToast("Браузер не дал скопировать"); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    } catch (e) {
+      fallbackCopy();
+    }
+
+    function fallbackCopy() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        ok ? done() : fail();
+      } catch (err) {
+        fail();
+      }
+    }
+  }
+
+  function exportData() {
+    try {
+      var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "dezhurnye" + (state.className ? "-" + state.className.replace(/[^\wа-яА-Я0-9]+/g, "") : "") + "-" + state.date + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      showToast("Файл сохранён");
+    } catch (e) {
+      showToast("Не удалось сохранить файл");
+    }
+  }
+
+  function importData(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(String(reader.result));
+        if (!data || typeof data !== "object" || !data.seats || typeof data.seats !== "object") {
+          showToast("Это не файл дежурных");
+          return;
+        }
+        state = {
+          className: typeof data.className === "string" ? data.className : "",
+          date: typeof data.date === "string" ? data.date : todayISO(),
+          dutyTarget: data.dutyTarget >= 1 && data.dutyTarget <= 6 ? data.dutyTarget : 2,
+          seats: data.seats,
+          history: Array.isArray(data.history) ? data.history.slice(0, 60) : []
+        };
+        saveState();
+        syncControls();
+        paintAllSeats();
+        renderDuty();
+        renderHistory();
+        showToast("Данные загружены");
+      } catch (e) {
+        showToast("Файл повреждён");
+      }
+    };
+    reader.onerror = function () { showToast("Не удалось прочитать файл"); };
+    reader.readAsText(file);
+  }
+
+  function syncControls() {
+    classNameInput.value = state.className || "";
+    dateInput.value = state.date || todayISO();
+    dateLine.textContent = humanDate(dateInput.value);
+    targetValue.textContent = String(state.dutyTarget || 2);
+  }
+
+  /* ─────────── события ─────────── */
+
+  floor.addEventListener("click", function (e) {
+    var btn = e.target.closest(".seat");
+    if (!btn) return;
+    var key = btn.dataset.key;
+
+    if (mode === "names") {
+      openDialog(btn);
+      return;
+    }
+
+    toggleDuty(key);
+    var s = seatByKey(key);
+    if (s) paintSeat(s);
+  });
+
+  function openDialog(btn) {
+    var key = btn.dataset.key;
+    var d = seatData(key);
+    dlg.dataset.key = key;
+    dlgSub.textContent = "Парта " + btn.dataset.letter + " · место " + btn.dataset.num + " · " + btn.dataset.row;
+    dlgInput.value = d.name || "";
+    dlgClear.disabled = !d.name;
+
+    if (typeof dlg.showModal === "function") {
+      dlg.showModal();
+      setTimeout(function () { try { dlgInput.focus(); dlgInput.select(); } catch (e) {} }, 30);
+    } else {
+      var v = window.prompt("Имя ученика (пусто — убрать)", d.name || "");
+      if (v !== null) applyName(key, v.trim());
+    }
+  }
+
+  function applyName(key, value) {
+    var d = seatData(key);
+    d.name = value;
+    saveState();
+    var s = seatByKey(key);
+    if (s) paintSeat(s);
+    renderDuty();
+  }
+
+  dlg.querySelector("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var key = dlg.dataset.key;
+    var value = dlgInput.value.trim();
+    if (typeof dlg.close === "function") dlg.close();
+    else dlg.removeAttribute("open");
+    if (key) applyName(key, value);
+  });
+
+  dlg.querySelector('[data-act="cancel"]').addEventListener("click", function () {
+    if (typeof dlg.close === "function") dlg.close();
+    else dlg.removeAttribute("open");
+  });
+
+  dlgClear.addEventListener("click", function () {
+    var key = dlg.dataset.key;
+    dlgInput.value = "";
+    if (typeof dlg.close === "function") dlg.close();
+    else dlg.removeAttribute("open");
+    if (key) applyName(key, "");
+  });
+
+  document.querySelectorAll(".seg-btn").forEach(function (b) {
+    b.addEventListener("click", function () {
+      mode = b.dataset.mode;
+      document.querySelectorAll(".seg-btn").forEach(function (o) {
+        var on = o === b;
+        o.classList.toggle("is-active", on);
+        o.setAttribute("aria-checked", on ? "true" : "false");
+      });
+    });
+  });
+
+  classNameInput.addEventListener("input", function () {
+    state.className = classNameInput.value.trim();
+    saveState();
+    renderDuty();
+  });
+
+  dateInput.addEventListener("change", function () {
+    state.date = dateInput.value || todayISO();
+    saveState();
+    dateLine.textContent = humanDate(state.date);
+    renderDuty();
+  });
+
+  function setTarget(n) {
+    state.dutyTarget = Math.min(6, Math.max(1, n));
+    saveState();
+    targetValue.textContent = String(state.dutyTarget);
+    renderDuty();
+  }
+
+  document.getElementById("targetMinus").addEventListener("click", function () { setTarget((state.dutyTarget || 2) - 1); });
+  document.getElementById("targetPlus").addEventListener("click", function () { setTarget((state.dutyTarget || 2) + 1); });
+  document.getElementById("autoBtn").addEventListener("click", autoAssign);
+  document.getElementById("copyBtn").addEventListener("click", copyDuty);
+  document.getElementById("shiftBtn").addEventListener("click", makeShift);
+  document.getElementById("exportBtn").addEventListener("click", exportData);
+  document.getElementById("importBtn").addEventListener("click", function () { document.getElementById("importFile").click(); });
+  document.getElementById("importFile").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) importData(f);
+    e.target.value = "";
+  });
+
+  document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+
+  var resetBtn = document.getElementById("resetBtn");
+  var armed = false;
+  var armTimer = null;
+
+  function disarmReset() {
+    armed = false;
+    clearTimeout(armTimer);
+    resetBtn.textContent = "Сбросить";
+    resetBtn.classList.remove("danger");
+  }
+
+  resetBtn.addEventListener("click", function () {
+    if (!armed) {
+      armed = true;
+      resetBtn.textContent = "Точно сбросить?";
+      resetBtn.classList.add("danger");
+      armTimer = setTimeout(disarmReset, 4000);
+      return;
+    }
+    disarmReset();
+    state.seats = {};
+    state.history = [];
+    state.dutyTarget = 2;
+    saveState();
+    syncControls();
+    paintAllSeats();
+    renderDuty();
+    renderHistory();
+    showToast("Все отметки и имена удалены");
+  });
+
+  /* ─────────── старт ─────────── */
+
+  syncControls();
+  renderFloor();
+  paintAllSeats();
+  renderDuty();
+  renderHistory();
+})();
+</script>
+</body>
+</html>
